@@ -1,0 +1,425 @@
+% !TEX program = xelatex
+% ESE 650 · Ch6-12 Cheatsheet — XeLaTeX source
+% Compile: xelatex ESE650_cheatsheet.tex
+
+\documentclass[10pt,a4paper]{article}
+
+% ---------- Packages ----------
+\usepackage[margin=1.6cm]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage{bm}
+\usepackage{parskip}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+% ---------- Fonts ----------
+\setmainfont{Microsoft YaHei}
+\setsansfont{Microsoft YaHei}
+\setmonofont{Consolas}
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip = 0pt plus 1pt
+
+% ---------- Colors ----------
+\definecolor{deepblue}{HTML}{0F172A}
+\definecolor{accentblue}{HTML}{1E40AF}
+\definecolor{headbg}{HTML}{DBEAFE}
+\definecolor{insightbg}{HTML}{FEF3C7}
+\definecolor{scenebg}{HTML}{DCFCE7}
+\definecolor{codebg}{HTML}{F1F5F9}
+\definecolor{mathbg}{HTML}{F8FAFC}
+\definecolor{tablerow}{HTML}{E0E7FF}
+\definecolor{mutedgray}{HTML}{64748B}
+
+% ---------- Titles ----------
+\newcommand{\sectionbanner}[1]{%
+  \noindent\colorbox{headbg}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\strut\Large\bfseries\color{accentblue} #1}}%
+}
+\titleformat{\section}[block]{\normalfont}{}{0pt}{\sectionbanner}
+\titleformat{\subsection}[block]
+  {\normalfont\large\bfseries\color{accentblue}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+
+% ---------- Callout boxes ----------
+\setlength{\fboxsep}{5pt}
+\newsavebox{\calloutbox}
+
+\newcommand{\colorbanner}[2]{%
+  \par\noindent
+  \begin{lrbox}{\calloutbox}%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}\strut #2\strut\end{minipage}%
+  \end{lrbox}%
+  \colorbox{#1}{\usebox{\calloutbox}}%
+  \par\vspace{3pt}%
+}
+\newcommand{\insight}[1]{\colorbanner{insightbg}{\textbf{[直觉]}~#1}}
+\newcommand{\scene}[1]{\colorbanner{scenebg}{\textbf{[场景]}~#1}}
+
+% ---------- Math display box ----------
+\newenvironment{mathbox}
+  {\par\vspace{3pt}\noindent
+   \begin{lrbox}{\calloutbox}%
+     \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}}
+  {\end{minipage}\end{lrbox}%
+   \colorbox{mathbg}{\usebox{\calloutbox}}%
+   \par\vspace{3pt}}
+
+% ---------- Math shortcuts ----------
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\T}{^{\!\top}}
+
+% ---------- Table spacing ----------
+\renewcommand{\arraystretch}{1.25}
+
+\hypersetup{hidelinks, pdftitle={ESE 650 Ch6-12 Cheatsheet}, pdfauthor={Colar}}
+
+\begin{document}
+
+\begin{center}
+  {\fontsize{20pt}{24pt}\selectfont\bfseries\color{deepblue} ESE 650 · Ch6-12 Cheatsheet}\\[2pt]
+  {\small\color{mutedgray} Learning in Robotics · 公式 + 直觉 + 使用场景}
+\end{center}
+\vspace{-6pt}
+{\color{gray}\hrule height 0.4pt}
+\vspace{6pt}
+
+% ================== CH6 ==================
+\section{Ch6 · LQR / LQG}
+
+\subsection{离散 LQR}
+\textbf{问题}：$x_{t+1} = A x_t + B u_t$，\; cost $= \sum_t (x\T Q x + u\T R u) + x_T\T Q_f x_T$
+
+\begin{mathbox}
+\begin{align*}
+P_T &= Q_f \\
+K_t &= (R + B\T P_{t+1} B)^{-1}\, B\T P_{t+1} A \\
+P_t &= Q + A\T P_{t+1} A - A\T P_{t+1} B\, K_t \\
+u_t^* &= -K_t\, x_t
+\end{align*}
+\end{mathbox}
+
+\insight{$P_t$ = 剩余代价的 Hessian；$K_t$ = 状态映射到最优动作的线性增益。反向跑是因为终端代价是边界条件。}
+\scene{\textbf{四旋翼悬停} — 在悬停点做动力学线性化，$Q$ 惩罚位置偏差，$R$ 惩罚电机功耗 $\to$ LQR 直接给反馈增益 $K$，上硬件可跑。}
+
+\subsection{连续 LQR (CARE) 与 HJB}
+\begin{mathbox}
+\begin{align*}
+A\T P + PA - PBR^{-1}B\T P + Q &= 0 \quad \text{(CARE)} \\
+u^* &= -R^{-1} B\T P\, x \\
+-\frac{\partial V}{\partial t} &= \min_u\, \bigl\{\, c(x,u) + \nabla V \cdot f(x,u) \,\bigr\} \quad \text{(HJB)}
+\end{align*}
+\end{mathbox}
+\insight{HJB 是 Bellman 方程的连续时间 PDE 版本。}
+
+\subsection{LQG = LQR + Kalman (Certainty Equivalence)}
+\begin{mathbox}
+\[ u_t^* = -K_t\, \hat{x}_t \qquad (\hat{x}_t\ \text{来自 Kalman filter}) \]
+\end{mathbox}
+\insight{控制增益 $K$ 和 Kalman 增益 $L$ \textbf{解耦独立计算}。}
+\scene{\textbf{汽车自适应巡航} — GPS / 轮速计带噪声 $\to$ Kalman 估实际速度；LQR 算油门 / 刹车动作。估计与控制各跑各的。}
+
+\subsection{LQR $\leftrightarrow$ Kalman 对偶（★）}
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\columncolor{tablerow}}l XXX}
+\toprule
+\textbf{LQR（控制）}    & $A, B, Q, R$        & Riccati \textbf{反向} & Gain $K$ \\
+\textbf{Kalman（估计）} & $A\T, C\T, W, V$    & Riccati \textbf{正向} & Gain $L$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{iLQR / MPC}
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=1pt]
+  \item \textbf{iLQR}：对非线性系统局部线性化 $\to$ 跑 LQR $\to$ 迭代
+  \item \textbf{MPC}：每步只执行第一个动作，下一步用新状态重规划（receding horizon）
+\end{itemize}
+\scene{\textbf{iLQR $\to$ ATLAS 人形机器人后空翻} — 非线性动力学做 trajectory optimization，每次迭代在当前轨迹附近线性化。}
+\scene{\textbf{MPC $\to$ 自动驾驶变道} — 每 50ms 基于当前状态规划未来 2s，只执行第一步，下一周期重新规划。}
+
+% ================== CH7 ==================
+\section{Ch7 · Imitation Learning}
+
+\subsection{Behavior Cloning (BC)}
+\begin{mathbox}
+\begin{align*}
+\text{MLE:}\quad \theta^* &= \argmax_{\theta}\ \sum_i \log \pi_\theta(a_i \mid s_i) \\
+\text{KL:}\quad \theta^* &= \argmin_{\theta}\ \E_{s \sim d_{\pi^*}}\!\bigl[\, \mathrm{KL}\!\bigl(\pi^*(\cdot|s) \,\|\, \pi_\theta(\cdot|s)\bigr) \,\bigr]
+\end{align*}
+\end{mathbox}
+\insight{BC 就是监督学习，$(s, a)$ 当样本拟合。}
+\scene{\textbf{端到端自动驾驶 NVIDIA PilotNet} — 采集 72h 人类驾驶视频，图像 $\to$ 方向盘角度，纯监督。}
+
+\subsection{误差累积（★ 必考）}
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\bfseries}l c X}
+\toprule
+\rowcolor{tablerow} 方法 & 误差界 & 原因 \\
+\midrule
+BC     & $\bm{O(T^2\varepsilon)}$ & 策略偏离 $\to$ 未见状态 $\to$ 错误复合（distribution shift） \\
+DAgger & $\bm{O(T\varepsilon)}$   & 在策略自己访问的状态上 query 专家 $\to$ 修正偏离 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{DAgger 循环}
+\begin{enumerate}[leftmargin=1.4em, itemsep=1pt, topsep=2pt, label=(\arabic*)]
+  \item 用 $\pi_\theta$ 跑轨迹收集 states
+  \item 让 expert 标注这些 states
+  \item 聚合 $\mathcal{D} \leftarrow \mathcal{D} \cup \{(s, a_{\text{expert}})\}$
+  \item 重训 $\pi_\theta$ on $\mathcal{D}$
+\end{enumerate}
+\insight{解决 BC 的致命伤——\textbf{分布偏移}。}
+\scene{\textbf{四足机器人走崎岖地形} — 先 BC 学平地；机器人遇坑洼摔倒时让专家示范正确动作，聚合后重训。}
+
+% ================== CH8 ==================
+\section{Ch8 · Policy Gradient}
+
+\subsection{目标 \& Likelihood Ratio Trick（★）}
+\begin{mathbox}
+\begin{align*}
+J(\theta) &= \E_{\tau \sim p_\theta}\!\bigl[\, R(\tau) \,\bigr] \\
+\nabla J(\theta) &= \E_\tau\!\bigl[\, R(\tau) \cdot \nabla \log p_\theta(\tau) \,\bigr]
+               = \E_\tau\!\Bigl[\, \sum_t \nabla \log \pi_\theta(a_t|s_t) \cdot R(\tau) \,\Bigr]
+\end{align*}
+\end{mathbox}
+\insight{不需要环境梯度，\textbf{只需策略 log 概率的梯度}。好动作上调、坏动作下调。}
+\scene{\textbf{Atari Pong（REINFORCE）} — 策略网络输出 up / down 概率，用整局回报加权 $\log \pi$ 的梯度。}
+
+\subsection{State-Action 分布形式 \& Advantage}
+\begin{mathbox}
+\begin{align*}
+\nabla J(\theta) &= \E_{(s,a) \sim d_\theta}\!\bigl[\, \nabla \log \pi_\theta(a|s) \cdot Q^\pi(s,a) \,\bigr] \\
+A(s,a) &= Q(s,a) - V(s) \\
+\nabla J(\theta) &= \E\!\bigl[\, \nabla \log \pi_\theta(a|s) \cdot A(s,a) \,\bigr]
+\end{align*}
+\end{mathbox}
+\insight{baseline 是 control variate —— \textbf{方差更小、期望不变}。}
+
+\subsection{Cross-Entropy Method (CEM)}
+无梯度：采一批 $\theta$ $\to$ 留前 $k\%$ 精英 $\to$ 精英拟合新分布 $\to$ 迭代。
+\scene{\textbf{机械臂抓取 controller 调参} — 采 1000 组参数，选成功率最高 10\%，重拟合高斯。}
+
+\subsection{Actor-Critic}
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\bfseries}l l X}
+\toprule
+\rowcolor{tablerow} 组件 & 角色 & 学什么 \\
+\midrule
+Actor  & 策略 $\pi_\theta$               & 策略梯度 + Advantage \\
+Critic & 价值 $V_\varphi$ / $Q_\varphi$  & TD 回归目标 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\scene{\textbf{StarCraft unit control（A3C）} — actor 选战术动作，critic 估局面胜率，advantage 让更新更稳。}
+
+\subsection{TRPO / PPO}
+\textbf{Kakade-Langford 恒等式}：
+\begin{mathbox}
+\[ J(\pi') - J(\pi) = \E_{s \sim d_{\pi'}}\!\bigl[\, A^\pi\bigl(s, \pi'(s)\bigr) \,\bigr] \]
+\end{mathbox}
+\insight{用 $d_\pi \approx d_{\pi'}$ 近似 + KL / clip 约束 $\to$ 稳定更新。}
+
+\begin{itemize}[leftmargin=1.2em, itemsep=1pt, topsep=1pt]
+  \item \textbf{TRPO}：信赖域 + 二阶（Fisher 矩阵），理论漂亮但实现复杂
+  \item \textbf{PPO}：\,$\min\!\bigl(\, r \cdot A,\; \mathrm{clip}(r,\, 1\pm\varepsilon) \cdot A \,\bigr)$，\,$r = \pi_\theta / \pi_{\mathrm{old}}$ $\to$ 一阶、工程友好
+\end{itemize}
+\scene{\textbf{OpenAI Five（Dota2）、ChatGPT RLHF} — PPO 是工业 RL 默认选择，clip 避免策略剧烈跳变。}
+
+% ================== CH9 ==================
+\section{Ch9 · Q-Learning}
+
+\subsection{Bellman 最优性 \& Tabular 更新}
+\begin{mathbox}
+\begin{align*}
+Q^*(s,a) &= \E\!\bigl[\, r + \gamma \cdot \max_{a'} Q^*(s',a') \,\bigr] \\
+Q(s,a) &\leftarrow Q(s,a) + \alpha \cdot \bigl[\, r + \gamma \cdot \max_{a'} Q(s',a') - Q(s,a) \,\bigr]
+\end{align*}
+\end{mathbox}
+
+\subsection{$\varepsilon$-greedy \& 终止掩码（★ 易错）}
+\begin{mathbox}
+\begin{align*}
+a &= \argmax_a Q(s,a) \quad \text{w.p. } 1-\varepsilon \\
+a &= \text{random} \quad\quad\ \ \, \text{w.p. } \varepsilon \\
+\text{target} &= r + \gamma \cdot (1 - \mathrm{done}) \cdot \max_{a'} Q(s',a')
+\end{align*}
+\end{mathbox}
+
+\subsection{DQN 七大稳定技巧}
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\bfseries}l X}
+\toprule
+\rowcolor{tablerow} 技巧 & 作用 \\
+\midrule
+Replay Buffer               & 打破样本相关性、重用数据 \\
+Target Network              & 防止"追自己的影子"（硬更新 / EMA 软更新） \\
+Reward Clipping             & 限到 $[-1, 1]$，跨游戏稳定 \\
+Frame Stacking              & 恢复马尔可夫性（单帧看不出速度） \\
+Huber Loss                  & 对异常 TD 鲁棒 \\
+$\varepsilon$-Decay         & 从探索过渡到利用 \\
+Double Q (DDQN)             & 修正 max 过估计偏差 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\scene{\textbf{DeepMind Atari DQN} — CNN 读 4 帧堆叠像素，输出 18 个离散动作的 Q 值，$\varepsilon$ 从 1.0 衰减到 0.1。}
+
+\subsection{DDQN target}
+\begin{mathbox}
+\[ y = r + \gamma \cdot Q_{\mathrm{target}}\!\bigl(\, s',\ \argmax_a Q_{\mathrm{online}}(s',a) \,\bigr) \]
+\end{mathbox}
+\insight{\textbf{选动作}用 online，\textbf{估值}用 target $\to$ 解耦 max bias。}
+\scene{Atari DDQN 把分数从 DQN 约 80\% 人类水平拉到约 120\%。}
+
+\subsection{Clipped Double Q (TD3 核心) \& DDPG（连续动作）}
+\begin{mathbox}
+\begin{align*}
+y &= r + \gamma \cdot \min\!\bigl(\, Q_1^{\mathrm{target}},\; Q_2^{\mathrm{target}} \,\bigr)  &&\text{(Clipped Double Q)} \\
+\nabla_\theta J &= \E_s\!\Bigl[\, \nabla_a Q(s,a)\big|_{a=\mu_\theta(s)} \cdot \nabla_\theta \mu_\theta(s) \,\Bigr]  &&\text{(DDPG)}
+\end{align*}
+\end{mathbox}
+\insight{连续动作无法 argmax $\to$ 让策略 $\mu_\theta$ 学出"能让 Q 最大的 $a$"，链式法则穿过 Q。}
+\scene{\textbf{MuJoCo humanoid} — 17 维连续关节力矩控制，必须 DDPG / TD3 / SAC。}
+
+% ================== CH10 ==================
+\section{Ch10 · Model-based RL}
+
+\subsection{Forward / Inverse Model}
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\bfseries}l c c X}
+\toprule
+\rowcolor{tablerow} 模型 & 输入 & 输出 & 损失 \\
+\midrule
+Forward & $(s_t, a_t)$      & $s_{t+1}$ & $\| f_\varphi(s,a) - s' \|^2$ \\
+Inverse & $(s_t, s_{t+1})$  & $a_t$     & $\| g_\varphi(s,s') - a \|^2$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Bagging Ensemble \& PILCO}
+\begin{mathbox}
+\[ \text{训练 } K \text{ 个模型 } \{f_{\varphi_k}\}_{k=1}^K\ \to\ \text{预测方差} = \text{epistemic uncertainty} \]
+\end{mathbox}
+\insight{\textbf{分歧大 = 数据稀疏}，规划时避开或谨慎。}
+\scene{\textbf{真实四足机器狗学跑步（PETS / MBPO）} — 10 分钟采数据学 5 个 dynamics net，在模型内 rollout 做规划。}
+\scene{\textbf{PILCO $\to$ 倒立摆硬件} — 15 次物理 trial 就学会，因为 GP 内置不确定性量化。}
+
+% ================== CH11 ==================
+\section{Ch11 · Offline RL}
+
+\subsection{外推误差机制（★）}
+\begin{mathbox}
+\[ Q(s, a_{\mathrm{OOD}})\ \text{被高估}\ \to\ \pi\ \text{选}\ a_{\mathrm{OOD}}\ \to\ \text{target} = r + \gamma \cdot \max Q(s', a'_{\mathrm{OOD}})\ \to\ \text{爆炸} \]
+\end{mathbox}
+\insight{离线数据没有 OOD 动作的修正信号，bootstrapping 会放大虚高值。}
+
+\subsection{三类正则化 \& CQL}
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\bfseries}l X}
+\toprule
+\rowcolor{tablerow} 思路 & 做法 \\
+\midrule
+约束策略                   & $\pi$ 不能偏离 behavior policy 太远（BCQ / BEAR） \\
+悲观估值 (\textbf{CQL})    & 压低 OOD 动作的 $Q$ 值 \\
+不确定性惩罚               & 用 ensemble 方差当 penalty \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{mathbox}
+\[ \mathcal{L}_{\mathrm{CQL}} = \mathcal{L}_{\mathrm{Bellman}} + \alpha \cdot \Bigl(\, \log \sum_a \exp Q(s,a) - \E_{a \sim \beta}[Q(s,a)] \,\Bigr) \]
+\end{mathbox}
+\scene{\textbf{ICU 败血症治疗策略} — 只有历史病例，不能试错。CQL 让策略只在数据支持的动作上自信。}
+
+% ================== CH12 ==================
+\section{Ch12 · Meta-Learning}
+
+\subsection{三类方法对比}
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\bfseries}l X l}
+\toprule
+\rowcolor{tablerow} 方法 & 机制 & 测试时 \\
+\midrule
+Fine-tuning        & 预训练 + 下游梯度微调                                  & 继续更新参数 \\
+Prototypical Net   & 每类算原型 $c_k = \mathrm{mean}(\mathrm{embed}(x))$        & 最近原型分类 \\
+\textbf{MAML}      & 学一个"易被微调"的初始 $w$                              & 1 步梯度后预测 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{MAML 目标 \& 二阶展开（★）}
+\begin{mathbox}
+\begin{align*}
+\min_{w}\ &\sum_{\text{task}}\, \ell_{\text{task}}\!\bigl(\, w - \alpha \cdot \nabla \ell_{\text{task}}(w) \,\bigr) \\
+\nabla \ell_{\mathrm{MAML}}(w) &\approx \nabla \ell(w) + 2\alpha \cdot \nabla^2 \ell(w) \cdot \nabla \ell(w)
+\end{align*}
+\end{mathbox}
+\insight{一阶梯度 + Hessian 正则项 $\to$ 鼓励\textbf{曲率小、易迁移}的方向。First-order MAML 忽略 Hessian。}
+\scene{\textbf{机械臂抓取新物体} — 用 100 种物体做 meta-training；面对新物体，1$\sim$5 步梯度更新就能抓。}
+\scene{\textbf{ProtoNet $\to$ 新药分子分类} — 每类 5 张分子图，算类原型，测试按欧氏距离分类。}
+
+\subsection{Meta-RL}
+引入 \textbf{context variable} $z$（从历史 $(s, a, r)$ 编码），策略变为 $\pi(a \mid s, z)$ $\to$ zero-shot 任务适应。
+
+\newpage
+
+% ================== CROSS-CHAPTER ==================
+\section{★ 五大必背公式}
+\begin{mathbox}
+\begin{align*}
+\text{1. LQR:}      \quad & K = (R + B\T P B)^{-1} B\T P A,\quad u^* = -Kx \\
+\text{2. PG:}       \quad & \nabla J = \E\!\bigl[\, \nabla \log \pi_\theta(a|s) \cdot A(s,a) \,\bigr] \\
+\text{3. Bellman:}  \quad & Q^*(s,a) = \E\!\bigl[\, r + \gamma \cdot \max_{a'} Q^*(s',a') \,\bigr] \\
+\text{4. DDPG:}     \quad & \nabla_\theta J = \E\!\bigl[\, \nabla_a Q \cdot \nabla_\theta \mu_\theta \,\bigr] \\
+\text{5. MAML:}     \quad & \nabla \ell_{\mathrm{MAML}} \approx \nabla \ell + 2\alpha \cdot \nabla^2 \ell \cdot \nabla \ell
+\end{align*}
+\end{mathbox}
+
+\section{■ 方法选型速查}
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\bfseries}l X}
+\toprule
+\rowcolor{tablerow} 场景 & 首选 \\
+\midrule
+线性系统 + 二次代价    & LQR / LQG \\
+有专家演示 + 可 query  & DAgger \\
+仅演示、不能 query     & BC（短 horizon） \\
+连续动作 + online      & DDPG / TD3 / SAC \\
+离散动作 + online      & DQN / DDQN \\
+策略类 online          & \textbf{PPO}（默认首选） \\
+样本贵（机器人硬件）    & MBRL / PILCO \\
+只有历史数据集          & Offline RL（CQL） \\
+少样本新任务            & MAML / ProtoNet \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{▲ 数据效率阶梯（高 $\to$ 低）}
+\begin{mathbox}
+\[ \text{PILCO (GP)} \;>\; \text{MBRL 集成} \;>\; \text{Offline RL} \;>\; \text{Actor-Critic} \;>\; \text{PG} \;>\; \text{随机搜索} \]
+\end{mathbox}
+
+\section{◆ 考前 10 项自检}
+\begin{enumerate}[leftmargin=1.4em, itemsep=1pt, topsep=2pt]
+  \item LQR Riccati 正向还是反向？$\to$ \textbf{反向}
+  \item LQR 与 Kalman 关系？$\to$ \textbf{对偶}（反向 Riccati vs 正向）
+  \item BC 误差为何 $O(T^2 \varepsilon)$？$\to$ \textbf{分布偏移复合}
+  \item 策略梯度怎么降方差？$\to$ \textbf{baseline / Advantage}
+  \item PPO 相对 TRPO 改进？$\to$ \textbf{clip 替代 KL 约束，一阶}
+  \item DQN 为什么要 target network？$\to$ \textbf{防止追自己影子}
+  \item DDQN 怎么解决过估计？$\to$ \textbf{选动作和估值用不同网络}
+  \item DDPG 梯度怎么流？$\to$ \textbf{链式：$\nabla_a Q \cdot \nabla_\theta \mu_\theta$}
+  \item Offline RL 核心挑战？$\to$ \textbf{OOD 动作外推误差}
+  \item MAML 核心思想？$\to$ \textbf{学一个对梯度步友好的初始化}
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,46 @@
+# Secrets
+.env
+.env.local
+.env.*.local
+
+# Course materials (版权) — 绝不上传
+inputs/*
+!inputs/.gitkeep
+!inputs/README.md
+
+# Generated artifacts (成品 PDF 不 push)
+outputs/*
+!outputs/.gitkeep
+
+# Cache (PyMuPDF 解析结果 + Claude 响应)
+cache/*
+!cache/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# LaTeX 中间产物
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,57 @@
+# ai-cheatsheet 全局默认配置
+# 每门课在 configs/courses/<COURSE>.yaml 里 override
+
+# ---------- 模型路由 ----------
+models:
+  extractor: "claude-haiku-4-5"        # 吃全量课件，走 prompt cache
+  condenser: "claude-sonnet-4-6"       # 质量关键，只吃 20K 抽取结果
+  formatter: "claude-haiku-4-5"        # few-shot 托底就够
+
+# ---------- 成本控制（USD）----------
+cost:
+  max_usd: 1.0                         # 硬熔断，超过自动 abort
+  warn_at: 0.7                         # 到 70% 开始 warning
+
+# ---------- 页数 & 密度预算 ----------
+layout:
+  max_pages: 6
+  target_chars_per_page: 1200          # 经验值，Condenser 参考
+
+# ---------- 跨平台字体 ----------
+fonts:
+  main:
+    win32:  "Microsoft YaHei"
+    darwin: "PingFang SC"
+    linux:  "Noto Sans CJK SC"
+  sans:
+    win32:  "Microsoft YaHei"
+    darwin: "PingFang SC"
+    linux:  "Noto Sans CJK SC"
+  mono:
+    win32:  "Consolas"
+    darwin: "Menlo"
+    linux:  "DejaVu Sans Mono"
+
+# ---------- 模型定价（USD per 1M tokens）----------
+# 官方 pricing，用于 cost_tracker 估算
+# 如果 Anthropic 调价，改这里
+pricing:
+  claude-haiku-4-5:
+    input: 1.00
+    cache_write: 1.25      # 1.25x base
+    cache_read: 0.10       # 0.10x base
+    output: 5.00
+  claude-sonnet-4-6:
+    input: 3.00
+    cache_write: 3.75
+    cache_read: 0.30
+    output: 15.00
+  claude-opus-4-7:
+    input: 15.00
+    cache_write: 18.75
+    cache_read: 1.50
+    output: 75.00
+
+# ---------- 通用 metadata ----------
+metadata:
+  author: "Colar"

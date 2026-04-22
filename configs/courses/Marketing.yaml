@@ -1,0 +1,16 @@
+course: Marketing
+title: "Marketing Analytics · Exam Cheatsheet"
+subtitle: "回归 / 实验 / Conjoint / Segmentation / CLV / Predictive"
+
+# 按考试范围切片（文件名前缀匹配）
+# 覆盖：hypothesis testing / regression / conjoint / segmentation / factor analysis / CLV / predictive
+include_lectures: ["06-07", "08", "11", "12", "13", "14", "15", "16", "17", "18", "20"]
+
+layout:
+  max_pages: 6
+
+subject_hint: >
+  Marketing Analytics (Wharton) — 以统计方法为主：hypothesis testing, regression,
+  conjoint analysis, factor analysis, data-driven segmentation, CLV, predictive analytics。
+  有公式也有决策框架。三段式组织：公式 / 方法要点 / 商业场景 example。
+  场景要具体到"某品牌做某决策"（比如"Netflix 用 conjoint 算 bundle pricing"）。

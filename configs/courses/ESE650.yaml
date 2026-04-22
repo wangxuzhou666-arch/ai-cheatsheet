@@ -1,0 +1,16 @@
+course: ESE650
+title: "ESE 650 · Ch6-12 Cheatsheet"
+subtitle: "Learning in Robotics · 公式 + 直觉 + 使用场景"
+
+# null = 全部 lecture 都进 pipeline
+# 或指定编号（按文件名前缀匹配）
+include_lectures: null
+
+layout:
+  max_pages: 6
+
+# 给 Condenser 的学科 hint，影响三段式结构
+subject_hint: >
+  Learning in Robotics — 控制理论 + 强化学习 + 模仿学习。
+  每个 topic 三段式组织：公式 (mathbox)、[直觉] (insight callout)、[场景] (scene callout)。
+  公式用 amsmath align* 展示，场景要具体到"xx 机器人做 xx 任务"。

@@ -1,0 +1,73 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{styles}[2026/04/22 AI Cheatsheet shared styles]
+
+% ---------- Packages ----------
+\RequirePackage[margin=1.6cm]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{booktabs}
+\RequirePackage{array}
+\RequirePackage{tabularx}
+\RequirePackage{colortbl}
+\RequirePackage{enumitem}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{bm}
+\RequirePackage{parskip}
+\RequirePackage{titlesec}
+\RequirePackage{hyperref}
+
+% ---------- Colors ----------
+\definecolor{deepblue}{HTML}{0F172A}
+\definecolor{accentblue}{HTML}{1E40AF}
+\definecolor{headbg}{HTML}{DBEAFE}
+\definecolor{insightbg}{HTML}{FEF3C7}
+\definecolor{scenebg}{HTML}{DCFCE7}
+\definecolor{codebg}{HTML}{F1F5F9}
+\definecolor{mathbg}{HTML}{F8FAFC}
+\definecolor{tablerow}{HTML}{E0E7FF}
+\definecolor{mutedgray}{HTML}{64748B}
+
+% ---------- Section titles ----------
+\newcommand{\sectionbanner}[1]{%
+  \noindent\colorbox{headbg}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\strut\Large\bfseries\color{accentblue} #1}}%
+}
+\titleformat{\section}[block]{\normalfont}{}{0pt}{\sectionbanner}
+\titleformat{\subsection}[block]
+  {\normalfont\large\bfseries\color{accentblue}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+
+% ---------- Callout boxes ----------
+\setlength{\fboxsep}{5pt}
+\newsavebox{\calloutbox}
+
+\newcommand{\colorbanner}[2]{%
+  \par\noindent
+  \begin{lrbox}{\calloutbox}%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}\strut #2\strut\end{minipage}%
+  \end{lrbox}%
+  \colorbox{#1}{\usebox{\calloutbox}}%
+  \par\vspace{3pt}%
+}
+\newcommand{\insight}[1]{\colorbanner{insightbg}{\textbf{[直觉]}~#1}}
+\newcommand{\scene}[1]{\colorbanner{scenebg}{\textbf{[场景]}~#1}}
+
+% ---------- Math display box ----------
+\newenvironment{mathbox}
+  {\par\vspace{3pt}\noindent
+   \begin{lrbox}{\calloutbox}%
+     \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}}
+  {\end{minipage}\end{lrbox}%
+   \colorbox{mathbg}{\usebox{\calloutbox}}%
+   \par\vspace{3pt}}
+
+% ---------- Math shortcuts ----------
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\T}{^{\!\top}}
+
+% ---------- Table spacing ----------
+\renewcommand{\arraystretch}{1.25}
+
+\endinput
