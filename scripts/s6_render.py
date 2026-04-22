@@ -111,6 +111,10 @@ def run(course: str, project_root: Path) -> dict:
         capture_output=True,
         text=True,
     )
+    # 始终保存 tectonic 的 stdout+stderr，S7 要 grep "Missing character" 等 warning
+    tectonic_out = (result.stdout or "") + "\n--- STDERR ---\n" + (result.stderr or "")
+    (cache_dir / "tectonic.out").write_text(tectonic_out, encoding="utf-8", errors="replace")
+
     if result.returncode != 0:
         log_path = cache_dir / "cheatsheet.log"
         print(result.stderr)

@@ -40,25 +40,31 @@
 \setlength{\fboxsep}{5pt}
 \newsavebox{\calloutbox}
 
+% NOTE: `\addvspace{5pt}` (not `\vspace`) so extra space does NOT accumulate when
+% multiple callouts are adjacent. Gives tall preceding math symbols (∫ ∏ ∑
+% with subscripts/superscripts) room to breathe above the callout's top edge,
+% preventing the "callout top-edge cuts ∫" class of bug caught by s7_qa.
 \newcommand{\colorbanner}[2]{%
-  \par\noindent
+  \par\addvspace{5pt}\noindent
   \begin{lrbox}{\calloutbox}%
     \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}\strut #2\strut\end{minipage}%
   \end{lrbox}%
   \colorbox{#1}{\usebox{\calloutbox}}%
-  \par\vspace{3pt}%
+  \par\addvspace{3pt}%
 }
 \newcommand{\insight}[1]{\colorbanner{insightbg}{\textbf{[直觉]}~#1}}
 \newcommand{\scene}[1]{\colorbanner{scenebg}{\textbf{[场景]}~#1}}
 
 % ---------- Math display box ----------
+% `\addvspace{5pt}` after the mathbox ensures whatever comes next (usually an
+% \insight callout) has enough clearance for tall symbols inside the math.
 \newenvironment{mathbox}
-  {\par\vspace{3pt}\noindent
+  {\par\addvspace{4pt}\noindent
    \begin{lrbox}{\calloutbox}%
      \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}}
   {\end{minipage}\end{lrbox}%
    \colorbox{mathbg}{\usebox{\calloutbox}}%
-   \par\vspace{3pt}}
+   \par\addvspace{5pt}}
 
 % ---------- Math shortcuts ----------
 \newcommand{\E}{\mathbb{E}}
