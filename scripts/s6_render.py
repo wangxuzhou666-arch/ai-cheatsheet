@@ -19,6 +19,40 @@ def _inject(template: str, replacements: dict[str, str]) -> str:
     return template
 
 
+# LaTeX 不认大多数 emoji（Microsoft YaHei 等中文字体不包含 emoji blocks）。
+# Formatter 偶尔会把 markdown 里的 emoji 漏进 LaTeX —— 在这里 reactive 修复。
+_EMOJI_FALLBACK = {
+    "🎯": r"\textbf{★}",
+    "📊": r"\textbf{■}",
+    "✅": r"\textbf{◆}",
+    "📍": r"\textbf{▶}",
+    "🔑": r"\textbf{◆}",
+    "📈": r"\textbf{▲}",
+    "📉": r"\textbf{▼}",
+    "⭐": r"\textbf{★}",
+    "⚠️": r"\textbf{!}",
+    "⚠": r"\textbf{!}",
+    "✓": r"\checkmark",
+    "✗": r"$\times$",
+    "🔥": r"\textbf{★}",
+    "💡": r"\textbf{!}",
+    "📝": r"\textbf{§}",
+}
+
+
+def _sanitize_body(body: str) -> str:
+    # 1. emoji → ASCII/Unicode fallback with font coverage
+    for emoji, replacement in _EMOJI_FALLBACK.items():
+        body = body.replace(emoji, replacement)
+    # 2. raggedright/left/centering in tabularx need \arraybackslash so \\ works
+    body = body.replace(r">{\raggedright}X", r">{\raggedright\arraybackslash}X")
+    body = body.replace(r">{\raggedleft}X", r">{\raggedleft\arraybackslash}X")
+    body = body.replace(r">{\centering}X", r">{\centering\arraybackslash}X")
+    # 3. strip any remaining non-BMP (mostly emoji surrogates)
+    body = "".join(c if ord(c) < 0x10000 else "?" for c in body)
+    return body
+
+
 def run(course: str, project_root: Path) -> dict:
     cfg = load_config(course, project_root)
     paths = paths_for(course, project_root)
@@ -33,6 +67,7 @@ def run(course: str, project_root: Path) -> dict:
     templates_dir = paths["templates"]
     base_tex = (templates_dir / "base.tex").read_text(encoding="utf-8")
     body = body_path.read_text(encoding="utf-8")
+    body = _sanitize_body(body)
 
     fonts = load_fonts(project_root / "configs" / "default.yaml")
     rendered = _inject(

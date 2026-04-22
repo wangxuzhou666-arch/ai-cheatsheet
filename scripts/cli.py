@@ -44,21 +44,31 @@ def doctor() -> None:
         click.echo(f"✗ fonts config: {e}", err=True)
         ok = False
 
-    for tool in ("tectonic", "pandoc"):
-        path = shutil.which(tool)
-        if path:
-            click.echo(f"✓ {tool}: {path}")
-        else:
-            click.echo(f"✗ {tool}: NOT FOUND (required for {'LaTeX compile' if tool == 'tectonic' else 'md→pdf'})", err=True)
-            ok = False
+    # tectonic is required (LaTeX compile). pandoc only needed if any .md in inputs/.
+    tectonic_path = shutil.which("tectonic")
+    if tectonic_path:
+        click.echo(f"✓ tectonic: {tectonic_path}")
+    else:
+        click.echo("✗ tectonic: NOT FOUND (required for LaTeX compile)", err=True)
+        ok = False
+
+    pandoc_path = shutil.which("pandoc")
+    if pandoc_path:
+        click.echo(f"✓ pandoc: {pandoc_path}")
+    else:
+        click.echo("⚠  pandoc: not found (optional — only needed if inputs/<COURSE>/ has .md files)")
 
     load_dotenv(PROJECT_ROOT / ".env")
     import os
 
-    if os.environ.get("ANTHROPIC_API_KEY", "").startswith("sk-ant-"):
-        click.echo("✓ ANTHROPIC_API_KEY: set")
+    key = os.environ.get("ANTHROPIC_API_KEY", "")
+    if key.startswith("sk-ant-") and len(key) > 50 and not key.endswith("..."):
+        click.echo(f"✓ ANTHROPIC_API_KEY: set ({len(key)} chars)")
+    elif key.endswith("...") or key == "sk-ant-api03-...":
+        click.echo("✗ ANTHROPIC_API_KEY: still placeholder. edit .env with your real key", err=True)
+        ok = False
     else:
-        click.echo("✗ ANTHROPIC_API_KEY: not set or invalid. run: cp .env.example .env && edit", err=True)
+        click.echo("✗ ANTHROPIC_API_KEY: not set. run: cp .env.example .env && edit", err=True)
         ok = False
 
     sys.exit(0 if ok else 1)
@@ -68,7 +78,8 @@ def doctor() -> None:
 @click.option("--course", required=True, help="course name (matches configs/courses/<name>.yaml)")
 @click.option("--dry-run", is_flag=True, help="only S1+S2, estimate cost, no API calls")
 @click.option("--skip-s1", is_flag=True, help="skip md→pdf (use if only .pdf inputs)")
-def run(course: str, dry_run: bool, skip_s1: bool) -> None:
+@click.option("--yes", is_flag=True, help="skip cost confirmation prompt (for non-interactive runs)")
+def run(course: str, dry_run: bool, skip_s1: bool, yes: bool) -> None:
     """Run the full pipeline for a course."""
     from scripts import s1_md2pdf, s2_parse, s3_extract, s4_condense, s5_format, s6_render, s7_qa
 
@@ -104,7 +115,10 @@ def run(course: str, dry_run: bool, skip_s1: bool) -> None:
             click.echo("\n[dry-run] stopping before API calls.")
             return
 
-        click.confirm(f"\nproceed with real API calls (up to ${tracker.max_usd:.2f})?", abort=True)
+        if not yes:
+            click.confirm(f"\nproceed with real API calls (up to ${tracker.max_usd:.2f})?", abort=True)
+        else:
+            click.echo(f"\n[--yes] proceeding with API calls (budget ${tracker.max_usd:.2f})")
 
         s3_extract.run(course, PROJECT_ROOT, tracker)
         s4_condense.run(course, PROJECT_ROOT, tracker)
